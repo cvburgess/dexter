@@ -95,8 +95,6 @@ the iPhone Air (1260 × 2736) and iPhone 17 Pro (1206 × 2622) are **not accepte
 sizes** no matter how clean the capture, and `simctl` screenshots always carry an
 alpha channel that `sips` cannot strip.
 
-**To capture a new set, run `scripts/screenshots/capture.sh`** — it builds, signs
-in as the demo account, captures both device sets, strips the alpha channel via
-`scripts/flatten-screenshot.swift`, and refuses to exit clean if any file would
-be rejected. `scripts/screenshots/README.md` has the gotchas; the
-`/generate-screenshots` skill covers the demo-data judgment around a run.
+**To capture a new set, run `/generate-screenshots`.** It ends with a check that
+fails on any file App Store Connect would reject. The shot list and Dexter's
+gotchas live in `.maestro/screenshots/`.

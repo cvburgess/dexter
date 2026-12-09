@@ -1,4 +1,4 @@
-# device  index  name  link  anchor_by  anchor  (tab-separated)
+# device	index	name	link	anchor_by	anchor	[tap]	(tab-separated; tap is an optional testID)
 # Every Today link needs an explicit `mode=` and distinct `n=`, or it reads as an ordinary tab press.
 
 iphone	01	today	dexter://today?mode=tasks&n=1	text	Reply to beta tester feedback
