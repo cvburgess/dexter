@@ -52,7 +52,7 @@ Skills are shared across projects and live in `~/.agents` (repo `cvburgess/agent
 
 ## Common commands
 
-- App: `cd src && npm install | npm start | npm test | npm run lint | npm run typecheck | npm run format:check` (Node.js >= 24)
+- App: `cd src && npm install | npm start | npm test | npm run lint | npm run typecheck | npm run format | npm run format:check` (Node.js >= 24); CI gates on `format:check`, `typecheck`, `lint` and `test`
 - Supabase (Deno v2.x): `cd supabase && deno fmt`; tests: `deno test --allow-all --config __tests__/deno.json __tests__/` (add `--env-file=.env` for secrets); entrypoints: `deno check --config functions/<name>/deno.json functions/<name>/index.ts`. **`deno test` does not type-check entrypoints**, CI checks every function.
 - Website: `cd www && deno task serve | deno task build`
 
