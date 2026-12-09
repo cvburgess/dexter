@@ -10,5 +10,5 @@ and what a given table stores is in
 [`../docs/features.md`](../docs/features.md). Commands are in
 [`../AGENTS.md`](../AGENTS.md). The local stack is Docker-free and
 per-directory; start it with
-`../.agents/skills/start-dev-server/scripts/get-local-stack.sh` so each worktree
+`~/.agents/skills/start-dev-server/scripts/get-local-stack.sh` so each worktree
 gets its own ports.
