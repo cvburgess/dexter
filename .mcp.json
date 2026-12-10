@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dexter": {
+      "type": "http",
+      "url": "https://api.dexterplanner.com/functions/v1/mcp"
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=isreileykodwkyedcewv"
+    }
+  }
+}
