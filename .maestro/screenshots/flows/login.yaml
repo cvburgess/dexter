@@ -1,5 +1,5 @@
 # Sign the demo account in. The OTP arrives as MAESTRO_DEMO_OTP, never in argv
-# where `ps` could read it; selectors are id: — text: compiles to a regex (../README.md).
+# where `ps` could read it; export it before capture.sh. Selectors are id: because text: compiles to a regex.
 appId: com.dexterplanner
 ---
 # clearState so a rerun never inherits a half-finished login, and so the capture
@@ -10,7 +10,7 @@ appId: com.dexterplanner
       all: allow
 
 # A springboard alert outlives `clearState`, so a dead run's "Open in Dexter?"
-# prompt sits over login. Cancel — the stale link is not one we want.
+# prompt sits over login. Cancel: the stale link is not one we want.
 - runFlow:
     when:
       visible: "Open in .Dexter.*"
@@ -18,7 +18,7 @@ appId: com.dexterplanner
       - tapOn: "^Cancel$"
 
 # AlarmKit has no simctl privacy service, so its dialog must be tapped away.
-# It can land at launch (iPad) or a beat after login (iPhone) — wait, not poll.
+# It can land at launch (iPad) or a beat after login (iPhone), so wait rather than poll.
 - extendedWaitUntil:
     visible: ".*schedule alarms and timers.*"
     timeout: 10000
@@ -29,7 +29,7 @@ appId: com.dexterplanner
     commands:
       - tapOn: "^Allow$"
 
-# Bracketed like goto.yaml's anchor wait: the AlarmKit prompt can land over
+# Bracketed like goto.yaml's anchor wait, as the AlarmKit prompt can land over
 # the login screen after the guard above has already given up on it.
 - extendedWaitUntil:
     visible:
@@ -73,7 +73,7 @@ appId: com.dexterplanner
     timeout: 30000
 
 # The AlarmKit prompt fires a beat after login, when the first alarm-bearing
-# task loads — wait it out here or it sits over a capture and fails the anchor.
+# task loads; wait it out here or it sits over a capture and fails the anchor.
 - extendedWaitUntil:
     visible: ".*schedule alarms and timers.*"
     timeout: 15000

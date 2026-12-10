@@ -18,7 +18,7 @@ type TRow = {
   anchor: string;
 };
 
-const MANIFEST = join(__dirname, "../../../scripts/screenshots/screens.tsv");
+const MANIFEST = join(__dirname, "../../../.maestro/screenshots/screens.tsv");
 
 const rows: TRow[] = readFileSync(MANIFEST, "utf8")
   .split("\n")

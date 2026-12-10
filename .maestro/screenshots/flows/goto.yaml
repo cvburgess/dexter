@@ -1,12 +1,11 @@
-# Open one screen (LINK/ANCHOR/ANCHOR_BY from a ../screens.tsv row, via
-# capture.sh) and settle it for capture. Deep links, not taps — see ../README.md.
+# Open one ../screens.tsv row's screen, tap the TAP testID if set, and shoot it
+# to OUT. Driven by the shared generate-screenshots capture.sh (Android phone).
 appId: com.dexterplanner
 ---
-# Nothing ever dismisses the imperatively-presented task drawer, and iOS marks
-# everything behind a sheet inaccessible — swipe it away (a tablet's docked pane isn't one).
+# Nothing dismisses the imperatively-presented task drawer, and a phone sheet
+# hides everything behind it, so swipe it away. Only phones run this flow.
 - runFlow:
     when:
-      true: ${DRAWER == "sheet"}
       visible:
         id: "drawer-controls"
     commands:
@@ -21,12 +20,27 @@ appId: com.dexterplanner
 - openLink: ${LINK}
 
 # iOS 26 confirms custom-scheme links from `simctl openurl` with a springboard
-# alert. Guarded on its title — a bare optional "Open" regex could match in-app text.
+# alert. Guarded on its title, as a bare optional "Open" regex could match in-app text.
 - runFlow:
     when:
       visible: "Open in .Dexter.*"
     commands:
       - tapOn: "^Open$"
+
+# Rotation lasts only for this Maestro session, so rotate before any tap and
+# take the shot in this same flow.
+- setOrientation: ${ORIENTATION}
+
+- runFlow:
+    when:
+      true: ${TAP != ""}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ${TAP}
+          timeout: 30000
+      - tapOn:
+          id: ${TAP}
 
 # The anchor wait runs twice around an AlarmKit check: the prompt (see
 # login.yaml) can land seconds after navigation, over the anchor, mid-wait.
@@ -69,6 +83,7 @@ appId: com.dexterplanner
           timeout: 30000
 
 # Maestro's settle heuristics cover taps, not the frame after a cross-tab
-# navigation — let animations and lazy list work finish first.
+# navigation, so let animations and lazy list work finish first.
 - waitForAnimationToEnd:
     timeout: 5000
+- takeScreenshot: ${OUT}
