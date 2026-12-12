@@ -211,12 +211,16 @@ export const useVoiceTask = ({
     setStatus("idle");
   };
 
-  // Closing the modal mid-recording must not leave the mic live.
+  // Closing the modal mid-recording must not leave the mic live or the audio
+  // on disk; the uri is read now, before the recorder is released.
   useEffect(
     () => () => {
       if (!meterTimer.current) return;
       clearInterval(meterTimer.current);
-      void releaseMicrophone(recorder);
+      const uri = recorder.uri;
+      void releaseMicrophone(recorder).then(() => {
+        if (uri) discard(new File(uri));
+      });
     },
     [recorder],
   );
