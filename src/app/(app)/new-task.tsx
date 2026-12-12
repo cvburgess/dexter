@@ -58,7 +58,7 @@ export default function NewTaskScreen() {
   const templates = allTemplates.filter(isTaskTemplate);
 
   // A spoken alarm is kept only once AlarmKit is authorized, the same gate as
-  // the form's own "Add alarm" — otherwise it would silently never ring.
+  // the form's own "Add alarm"; otherwise it would silently never ring.
   const handleVoiceParsed = async (parsed: TParsedVoiceTask) => {
     const keepsAlarm =
       parsed.alarmTime !== undefined &&
