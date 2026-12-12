@@ -342,8 +342,6 @@ are `docs/design.md`'s Sentiment section.
   browsers none of the volume work happens** — Apple reserves
   `HTMLMediaElement.volume` for the hardware buttons, so mobile-web tracks play
   at device volume and cut instead of fading; that's this, not the arithmetic.
-  `expo-audio`'s config plugin is deliberately not installed (it only adds
-  microphone permissions; this is playback-only).
 
 **The table.** `public.horoscopes` (DEX-84; rebuilt for astrology-api.io v3 in
 DEX-145) holds one sun-sign horoscope per day — a short prose `text`, an
@@ -886,6 +884,13 @@ repeat wording. Repeat and Save-as-template are one flow (`id: "new"` +
 `fromTask`), differing only in the cadence the draft opens on. Known consequence:
 a task made from a template can't become a repeat from its card — the escape hatch
 is Duplicate (drops `template_id`) then Repeat.
+
+### Voice entry (DEX-244)
+
+**iOS only, fully on-device, and it records with `expo-audio`**: `utils/audio.ts`
+turns off `react-native-audio-api`'s session management, so that recorder can't
+switch the session to record. The mic shows only where Apple Intelligence runs
+(`utils/voiceModels.ios.ts`); the result fills the form for review, never saves.
 
 ### Alarms (AlarmKit, DEX-48)
 

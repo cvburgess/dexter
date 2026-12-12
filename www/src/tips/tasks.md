@@ -129,6 +129,15 @@ repeat schedule** or **Edit template**, which opens the one it belongs to. To
 turn a template into a repeat (or stop one repeating), open Settings → Tasks and
 change its **Repeats** setting.
 
+## Saying it out loud
+
+On an iPhone, iPad, or Mac with Apple Intelligence, tap the microphone beside the
+title when creating a task and describe it: "Call the dentist tomorrow at 9,
+it's urgent, and find my insurance card first." Tap **Done** and the form fills
+in the title, priority, list, dates, alarm, link, and checklist. Anything you
+didn't mention keeps its usual default, and nothing is saved until you check it
+and tap ✓. Your voice is turned into text on your device and never leaves it.
+
 ## Templates
 
 Some tasks come back without being on a schedule. Packing for a trip, onboarding

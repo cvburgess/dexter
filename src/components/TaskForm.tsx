@@ -4,6 +4,7 @@ import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { TList } from "@/api/lists";
 import { DateField } from "@/components/DateField";
 import { FormRow } from "@/components/FormRow";
+import { Icon } from "@/components/Icon";
 import { PickerField } from "@/components/PickerField";
 import { PriorityControl } from "@/components/PriorityControl";
 import { SubtaskFields } from "@/components/SubtaskFields";
@@ -36,6 +37,8 @@ type TTaskFormProps = {
   onAddSubtaskRow?: () => void;
   /** Namespaces every testID, so the two screens' fields stay distinguishable. */
   testIDPrefix: string;
+  /** Shows a mic beside the title; the host owns recording (create only). */
+  onVoicePress?: () => void;
 };
 
 // Shared verbatim by create and edit modals, which differ only in what wraps
@@ -47,6 +50,7 @@ export function TaskForm({
   onSubmit,
   onAddSubtaskRow,
   testIDPrefix,
+  onVoicePress,
 }: TTaskFormProps) {
   const theme = useTheme();
 
@@ -91,16 +95,40 @@ export function TaskForm({
 
   return (
     <>
-      <TextInput
-        autoFocus={autoFocus}
-        placeholder="What needs to be done?"
-        returnKeyType="done"
-        testID={`${testIDPrefix}-title`}
-        maxLength={TASK_TITLE_MAX_LENGTH}
-        value={form.title}
-        onChangeText={form.setTitle}
-        onSubmitEditing={onSubmit}
-      />
+      <View style={[styles.titleRow, { gap: theme.space.sm }]}>
+        {/* Same wrapper as the link field: TextInput's width: "100%" would
+            push the mic off the row. */}
+        <View style={styles.titleField}>
+          <TextInput
+            autoFocus={autoFocus}
+            placeholder="What needs to be done?"
+            returnKeyType="done"
+            testID={`${testIDPrefix}-title`}
+            maxLength={TASK_TITLE_MAX_LENGTH}
+            value={form.title}
+            onChangeText={form.setTitle}
+            onSubmitEditing={onSubmit}
+          />
+        </View>
+        {onVoicePress && (
+          <TouchableOpacity
+            accessibilityLabel="Describe the task out loud"
+            accessibilityRole="button"
+            style={[
+              styles.voiceButton,
+              {
+                backgroundColor: theme.colors.surfaceSunken,
+                borderRadius: theme.radii.md,
+                paddingHorizontal: theme.space.md,
+              },
+            ]}
+            testID={`${testIDPrefix}-voice`}
+            onPress={onVoicePress}
+          >
+            <Icon color={theme.colors.primary} ionicon="mic-outline" sf="mic" />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <FormRow label="Priority" minHeight={32}>
         <PriorityControl
@@ -272,6 +300,17 @@ function ClearableDateField({
 }
 
 const styles = StyleSheet.create({
+  titleRow: {
+    alignItems: "stretch",
+    flexDirection: "row",
+  },
+  titleField: {
+    flex: 1,
+  },
+  voiceButton: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
   dateControls: {
     alignItems: "center",
     flexDirection: "row",

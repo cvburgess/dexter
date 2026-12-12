@@ -1,9 +1,12 @@
 import { Temporal } from "@js-temporal/polyfill";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
+import { requestAuthorization as mockRequestAuthorization } from "expo-alarm-kit";
 
 import { ETaskPriority } from "@/api/tasks";
 import NewTaskScreen from "@/app/(app)/new-task";
 import { useTasks } from "@/hooks/useTasks";
+import { TVoiceTaskStatus } from "@/hooks/useVoiceTask";
+import type { TParsedVoiceTask } from "@/utils/voiceTask";
 
 // useTasks imports the supabase client from useAuth, which reads the app's
 // URI scheme at module scope — not available under Jest.
@@ -66,6 +69,31 @@ jest.mock("@/hooks/useTemplates", () => ({
   ],
 }));
 
+// Recording and the on-device models only run on a device; tests drive the
+// screen through the parsed result the hook would hand back.
+const mockVoice: {
+  isAvailable: boolean;
+  status: TVoiceTaskStatus;
+  onParsed?: (parsed: TParsedVoiceTask) => void | Promise<void>;
+} = { isAvailable: true, status: "idle" };
+jest.mock("@/hooks/useVoiceTask", () => ({
+  useVoiceTask: ({
+    onParsed,
+  }: {
+    onParsed: (parsed: TParsedVoiceTask) => void | Promise<void>;
+  }) => {
+    mockVoice.onParsed = onParsed;
+    return {
+      isAvailable: mockVoice.isAvailable,
+      status: mockVoice.status,
+      level: { value: 0 },
+      start: jest.fn(),
+      finish: jest.fn(),
+      cancel: jest.fn(),
+    };
+  },
+}));
+
 // `useDismissModal` guards on `canDismiss`, not `canGoBack` (also true for a
 // tab jump). Default to "something beneath us" — every in-app entry.
 const mockRouter = {
@@ -90,6 +118,9 @@ const headerOptions = () => mockNavigation.setOptions.mock.calls.at(-1)?.[0];
 // @expo/ui form controls are mocked globally in jest.setup.js; control state
 // logic is covered by the useTaskForm hook tests.
 
+const requestAuthorization = mockRequestAuthorization as jest.MockedFunction<
+  typeof mockRequestAuthorization
+>;
 const mockUseTasks = useTasks as jest.MockedFunction<typeof useTasks>;
 const mockCreateTask = jest.fn();
 
@@ -100,6 +131,8 @@ describe("NewTaskScreen", () => {
     listsState.isLoading = false;
     mockSearchParams.current = {};
     templatesState.current = [];
+    mockVoice.isAvailable = true;
+    mockVoice.status = "idle";
     mockCreateTask.mockImplementation((_task, callbacks) => {
       callbacks?.onSuccess?.();
     });
@@ -472,6 +505,104 @@ describe("NewTaskScreen", () => {
     );
   });
 
+  describe("voice", () => {
+    const speak = async (parsed: TParsedVoiceTask) => {
+      await act(() => mockVoice.onParsed?.(parsed));
+    };
+
+    it("hides the mic when the on-device models are unavailable", async () => {
+      mockVoice.isAvailable = false;
+      const screen = await render(<NewTaskScreen />);
+
+      expect(screen.queryByTestId("new-task-voice")).toBe(null);
+    });
+
+    it("saves a spoken task with the form's defaults for anything unsaid", async () => {
+      mockSearchParams.current = { scheduledFor: "2026-03-04" };
+      const screen = await render(<NewTaskScreen />);
+
+      expect(screen.getByTestId("new-task-voice")).toBeTruthy();
+      await speak({
+        title: "Call the dentist",
+        priority: ETaskPriority.URGENT,
+        subtasks: ["Find the insurance card"],
+      });
+      const save = await render(headerOptions().headerRight());
+      await fireEvent.press(save.getByTestId("modal-done-button"));
+
+      expect(mockCreateTask).toHaveBeenCalledWith(
+        {
+          title: "Call the dentist",
+          priority: ETaskPriority.URGENT,
+          listId: null,
+          scheduledFor: "2026-03-04",
+          dueOn: null,
+          alarmTime: null,
+          url: null,
+          templateId: null,
+          subtasks: [
+            {
+              id: expect.any(String),
+              title: "Find the insurance card",
+              done: false,
+            },
+          ],
+        },
+        expect.objectContaining({ onSuccess: expect.any(Function) }),
+      );
+    });
+
+    it("drops a spoken alarm when AlarmKit authorization is denied", async () => {
+      requestAuthorization.mockResolvedValueOnce("denied");
+      const screen = await render(<NewTaskScreen />);
+
+      await speak({
+        title: "Stretch",
+        scheduledFor: "2099-01-01",
+        alarmTime: "07:30",
+        subtasks: [],
+      });
+
+      expect(screen.queryByTestId("new-task-alarm")).toBe(null);
+      expect(screen.getByTestId("new-task-add-alarm")).toBeTruthy();
+    });
+
+    it("keeps a spoken alarm once AlarmKit authorizes it", async () => {
+      await render(<NewTaskScreen />);
+
+      await speak({
+        title: "Stretch",
+        scheduledFor: "2099-01-01",
+        alarmTime: "07:30",
+        subtasks: [],
+      });
+      const save = await render(headerOptions().headerRight());
+      await fireEvent.press(save.getByTestId("modal-done-button"));
+
+      expect(mockCreateTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          scheduledFor: "2099-01-01",
+          alarmTime: "07:30",
+        }),
+        expect.anything(),
+      );
+    });
+
+    it("refuses to save while a spoken task is still being parsed", async () => {
+      mockVoice.status = "processing";
+      const screen = await render(<NewTaskScreen />);
+
+      await fireEvent.changeText(
+        screen.getByTestId("new-task-title"),
+        "Pay bills",
+      );
+      const save = await render(headerOptions().headerRight());
+      await fireEvent.press(save.getByTestId("modal-done-button"));
+
+      expect(mockCreateTask).not.toHaveBeenCalled();
+    });
+  });
+
   describe("modes", () => {
     it("starts on New, showing the form and no template list", async () => {
       templatesState.current = [packingTemplate];
@@ -561,27 +692,6 @@ describe("NewTaskScreen", () => {
           ],
         },
         expect.objectContaining({ onSuccess: expect.any(Function) }),
-      );
-    });
-
-    it("shows the AI placeholder and refuses to save from it", async () => {
-      const screen = await render(<NewTaskScreen />);
-
-      await fireEvent.changeText(
-        screen.getByTestId("new-task-title"),
-        "Pay bills",
-      );
-      await fireEvent.press(screen.getByTestId("new-task-mode-ai"));
-
-      expect(screen.getByTestId("new-task-ai-placeholder")).toBeTruthy();
-      expect(screen.queryByTestId("new-task-title")).toBe(null);
-
-      const save = await render(headerOptions().headerRight());
-      await fireEvent.press(save.getByTestId("modal-done-button"));
-
-      expect(mockCreateTask).not.toHaveBeenCalled();
-      expect(headerOptions().unstable_headerRightItems()[0].disabled).toBe(
-        true,
       );
     });
   });
