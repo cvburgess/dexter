@@ -5,9 +5,11 @@ import { TList } from "@/api/lists";
 import { ETaskPriority, TCreateTask, TSubtask, TTask } from "@/api/tasks";
 import { TTemplate } from "@/api/templates";
 import { withTitledRows } from "@/components/SubtaskFields";
+import { currentAlarmTime } from "@/utils/alarms.shared";
 import { parseTaskShorthand } from "@/utils/parseTaskShorthand";
 import { subtasksFromTemplate, TASK_TITLE_MAX_LENGTH } from "@/utils/subtasks";
 import { normalizeTaskUrl } from "@/utils/taskUrl";
+import type { TParsedVoiceTask } from "@/utils/voiceTask";
 
 export type TTaskForm = {
   /** Raw title input. In create mode it still carries any shorthand tokens. */
@@ -38,6 +40,9 @@ export type TTaskForm = {
   setSubtasks: (subtasks: TSubtask[]) => void;
   /** Fills the form from a task template, leaving its dates alone (DEX-65). */
   applyTemplate: (template: TTemplate) => void;
+  /** Fills the form from a spoken task. Fields left unsaid keep their current
+   * value, so the manual form's defaults apply. */
+  applyParsed: (parsed: TParsedVoiceTask) => void;
   /** The template the form was seeded from (or the task's own), else null.
    * The picker's selection and the saved template_id both read it. */
   templateId: string | null;
@@ -146,6 +151,34 @@ export const useTaskForm = (
     // authorization, so a copied alarm would silently never ring.
   };
 
+  const applyParsed = (parsed: TParsedVoiceTask) => {
+    setTitle(parsed.title);
+    // Every override is pinned, so a spoken title that happens to contain a
+    // shorthand token (`#3`, `due:2`) can't re-route the task.
+    setPriorityOverride(parsed.priority ?? priority);
+    setListOverride(parsed.listId ?? listId);
+    setDueOnOverride(parsed.dueOn ?? dueOn);
+    if (parsed.scheduledFor) setScheduledFor(parsed.scheduledFor);
+    // An alarm fires on the scheduled day, so it needs one (TaskForm's rule);
+    // one already past today would silently never ring.
+    const today = Temporal.Now.plainDateISO().toString();
+    const alarmDay = parsed.scheduledFor ?? scheduledFor ?? today;
+    if (
+      parsed.alarmTime &&
+      (alarmDay !== today || parsed.alarmTime > currentAlarmTime())
+    ) {
+      setScheduledFor(alarmDay);
+      setAlarmTime(parsed.alarmTime);
+    }
+    if (parsed.url) setUrl(parsed.url);
+    if (parsed.subtasks.length > 0) {
+      setSubtasks([
+        ...savedSubtasks,
+        ...subtasksFromTemplate(parsed.subtasks.map((title) => ({ title }))),
+      ]);
+    }
+  };
+
   return {
     title,
     setTitle,
@@ -165,6 +198,7 @@ export const useTaskForm = (
     subtasks,
     setSubtasks,
     applyTemplate,
+    applyParsed,
     templateId,
     task: {
       title: cleanTitle,

@@ -533,6 +533,94 @@ describe("useTaskForm", () => {
     });
   });
 
+  describe("applyParsed", () => {
+    it("keeps every value the speaker left unsaid", async () => {
+      const { result } = await renderHook(() =>
+        useTaskForm([homeList], {
+          defaultScheduledFor: "2026-07-08",
+          defaultUrl: "https://example.com",
+        }),
+      );
+
+      await act(() =>
+        result.current.applyParsed({ title: "Pack", subtasks: [] }),
+      );
+
+      expect(result.current.task).toEqual({
+        title: "Pack",
+        priority: ETaskPriority.UNPRIORITIZED,
+        listId: null,
+        scheduledFor: "2026-07-08",
+        dueOn: null,
+        alarmTime: null,
+        url: "https://example.com",
+        templateId: null,
+        subtasks: [],
+      });
+    });
+
+    it("does not re-parse shorthand that happens to be in a spoken title", async () => {
+      const { result } = await renderHook(() => useTaskForm([homeList]));
+
+      await act(() =>
+        result.current.applyParsed({ title: "Fix issue #home", subtasks: [] }),
+      );
+
+      expect(result.current.task.listId).toBeNull();
+    });
+
+    it("appends spoken subtasks after the ones already typed", async () => {
+      const { result } = await renderHook(() => useTaskForm([]));
+
+      await act(() =>
+        result.current.setSubtasks([
+          { id: "typed", title: "Typed", done: false },
+          { id: "blank", title: "", done: false },
+        ]),
+      );
+      await act(() =>
+        result.current.applyParsed({ title: "Trip", subtasks: ["Passport"] }),
+      );
+
+      expect(result.current.task.subtasks?.map((row) => row.title)).toEqual([
+        "Typed",
+        "Passport",
+      ]);
+    });
+
+    it("pulls an unscheduled task onto today for a spoken alarm", async () => {
+      const { result } = await renderHook(() => useTaskForm([]));
+
+      await act(() => result.current.setScheduledFor(null));
+      await act(() =>
+        result.current.applyParsed({
+          title: "Call",
+          alarmTime: "23:59",
+          subtasks: [],
+        }),
+      );
+
+      // 23:59 can itself be past if the suite runs in the last minute of a day.
+      if (result.current.alarmTime === null) return;
+      expect(result.current.task.scheduledFor).toBe(today().toString());
+      expect(result.current.task.alarmTime).toBe("23:59");
+    });
+
+    it("drops a spoken alarm that has already passed today", async () => {
+      const { result } = await renderHook(() => useTaskForm([]));
+
+      await act(() =>
+        result.current.applyParsed({
+          title: "Call",
+          alarmTime: "00:00",
+          subtasks: [],
+        }),
+      );
+
+      expect(result.current.task.alarmTime).toBeNull();
+    });
+  });
+
   describe("edit mode", () => {
     it("seeds every field from the task rather than from create defaults", async () => {
       const task = makeTask({

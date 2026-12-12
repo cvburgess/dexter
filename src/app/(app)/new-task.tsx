@@ -1,6 +1,6 @@
 import { Href, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { ScrollView, Text } from "react-native";
+import { ScrollView } from "react-native";
 
 import { isTaskTemplate } from "@/api/templates";
 import { ModalScreen } from "@/components/ModalScreen";
@@ -10,6 +10,7 @@ import {
 } from "@/components/SegmentedControl";
 import { TaskForm } from "@/components/TaskForm";
 import { TemplatePicker } from "@/components/TemplatePicker";
+import { VoiceOverlay } from "@/components/VoiceOverlay";
 import { WebModalHeader } from "@/components/WebModalHeader";
 import { useDismissModal } from "@/hooks/useDismissModal";
 import { useLists } from "@/hooks/useLists";
@@ -18,16 +19,16 @@ import { useTaskForm } from "@/hooks/useTaskForm";
 import { useTaskFormScroll } from "@/hooks/useTaskFormScroll";
 import { useTasks } from "@/hooks/useTasks";
 import { useTemplates } from "@/hooks/useTemplates";
+import { useVoiceTask } from "@/hooks/useVoiceTask";
+import { isAlarmSupported, requestAlarmAuthorization } from "@/utils/alarms";
 import { showSaveError } from "@/utils/showSaveError";
-import { useTheme } from "@/utils/theme";
+import type { TParsedVoiceTask } from "@/utils/voiceTask";
 
-// AI is a deliberate placeholder so the modal's shape is settled before it lands.
-type TNewTaskMode = "new" | "template" | "ai";
+type TNewTaskMode = "new" | "template";
 
 const MODE_OPTIONS: TSegmentedControlOption<TNewTaskMode>[] = [
   { value: "new", label: "New" },
   { value: "template", label: "Template" },
-  { value: "ai", label: "AI" },
 ];
 
 /** Where this modal returns to when it can't just pop — one value, because a
@@ -35,7 +36,6 @@ const MODE_OPTIONS: TSegmentedControlOption<TNewTaskMode>[] = [
 const HOME: Href = "/";
 
 export default function NewTaskScreen() {
-  const theme = useTheme();
   const [lists, { isLoading: isLoadingLists }] = useLists();
   const [, { createTask }] = useTasks({ skipQuery: true });
   const [allTemplates, { isLoading: isLoadingTemplates }] = useTemplates();
@@ -57,8 +57,21 @@ export default function NewTaskScreen() {
   // blueprints a new task can start from.
   const templates = allTemplates.filter(isTaskTemplate);
 
+  // A spoken alarm is kept only once AlarmKit is authorized, the same gate as
+  // the form's own "Add alarm" — otherwise it would silently never ring.
+  const handleVoiceParsed = async (parsed: TParsedVoiceTask) => {
+    const keepsAlarm =
+      parsed.alarmTime !== undefined &&
+      isAlarmSupported &&
+      (await requestAlarmAuthorization());
+    form.applyParsed(keepsAlarm ? parsed : { ...parsed, alarmTime: undefined });
+  };
+
+  const voice = useVoiceTask({ lists, onParsed: handleVoiceParsed });
+
   // Waits for lists so `#list` tokens resolve; one-shot against double taps.
-  const canSave = form.canSave && !isLoadingLists && mode !== "ai";
+  // Locked while voice runs: the form is about to be overwritten.
+  const canSave = form.canSave && !isLoadingLists && voice.status === "idle";
 
   const handleClose = useDismissModal(HOME);
 
@@ -102,29 +115,24 @@ export default function NewTaskScreen() {
           />
         )}
 
-        {mode === "ai" ? (
-          <Text
-            style={[
-              theme.fonts.body,
-              { paddingVertical: theme.space.sm },
-              { color: theme.colors.textSecondary },
-            ]}
-            testID="new-task-ai-placeholder"
-          >
-            Coming soon: describe a task out loud and Dexter will fill this in
-            for you.
-          </Text>
-        ) : (
-          <TaskForm
-            autoFocus
-            form={form}
-            lists={lists}
-            testIDPrefix="new-task"
-            onSubmit={handleSave}
-            onAddSubtaskRow={scrollToEndOnNextLayout}
-          />
-        )}
+        <TaskForm
+          autoFocus
+          form={form}
+          lists={lists}
+          testIDPrefix="new-task"
+          onSubmit={handleSave}
+          onAddSubtaskRow={scrollToEndOnNextLayout}
+          onVoicePress={voice.isAvailable ? voice.start : undefined}
+        />
       </ScrollView>
+      {voice.status !== "idle" && (
+        <VoiceOverlay
+          level={voice.level}
+          status={voice.status}
+          onCancel={voice.cancel}
+          onDone={voice.finish}
+        />
+      )}
     </ModalScreen>
   );
 }
