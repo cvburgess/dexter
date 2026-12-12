@@ -129,7 +129,7 @@ describe("parseVoiceTask", () => {
     });
 
     const prompt = JSON.stringify(model.doGenerateCalls[0].prompt);
-    expect(prompt).toContain("2026-12-13 (tomorrow)");
+    expect(prompt).toContain("Sunday 2026-12-13 (tomorrow)");
     expect(prompt).toContain("Home");
     expect(parsed).toEqual({
       title: "Water the plants",

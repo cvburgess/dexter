@@ -1,7 +1,7 @@
 // iOS voice layer on Apple's on-device models (iOS 26+): SpeechTranscriber for
 // speech, Foundation Models for parsing, both through the AI SDK.
 import { apple } from "@react-native-ai/apple";
-import { experimental_transcribe as transcribe } from "ai";
+import { transcribe } from "ai";
 
 import type { TList } from "@/api/lists";
 import { parseVoiceTask, TParsedVoiceTask } from "@/utils/voiceTask";

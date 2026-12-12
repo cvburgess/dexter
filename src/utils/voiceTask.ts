@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { TList } from "@/api/lists";
 import { ETaskPriority } from "@/api/tasks";
+import { formatWeekday } from "@/utils/formatPlainDate";
 import { TASK_TITLE_MAX_LENGTH } from "@/utils/subtasks";
 import { normalizeTaskUrl } from "@/utils/taskUrl";
 
@@ -81,7 +82,7 @@ const UPCOMING_DAYS = 14;
 const calendarLines = (today: Temporal.PlainDate): string =>
   Array.from({ length: UPCOMING_DAYS }, (_, offset) => {
     const day = today.add({ days: offset });
-    const weekday = day.toLocaleString("en-US", { weekday: "long" });
+    const weekday = formatWeekday(day);
     const label = offset === 0 ? " (today)" : offset === 1 ? " (tomorrow)" : "";
     return `- ${weekday} ${day.toString()}${label}`;
   }).join("\n");
