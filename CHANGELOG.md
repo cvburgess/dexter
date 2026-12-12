@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.5.0
+
+- Add a task by saying it out loud: tap the mic beside the title and Dexter fills in the dates, priority, list, alarm and checklist for you to check. It all happens on your device.
+- Task cards on iPhone and iPad now stretch to fill the full width of their column
+- Fixed bugs and improved the user experience
+
+---
+
+- DEX-244: Add voice task creation with on-device Apple models (#219)
+- Use the shared MCP servers from the agents repo (#218)
+- DEX-243: Move agent skills to the shared cvburgess/agents repo (#217)
+- DEX-242: Fix task cards shrinking to content width on iOS (#216)
+- DEX-242: Stretch task cards to full column width on native (#215)
+
 ## v2.4.0
 
 - Notes on Android now turn a typed `# `, `- ` or `1. ` into a heading or list, just like on iPhone
