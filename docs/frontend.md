@@ -467,8 +467,8 @@ iOS):
 
 | Patch | Why |
 |---|---|
-| `react-native+0.88.0.patch` | `UISwitch` resolves to an AppKit checkbox under the Mac idiom; sets sliding style and makes `RCTSwitchSize()` measure the same style. |
-| `@expo+ui+58.0.20.patch` | SwiftUI resolves `Menu` to an AppKit pull-down, replacing custom `IconMenu` labels. Upstream (#48448) shipped it as opt-in `menuStyle`/`menuIndicator` modifiers, which the community `MenuView` can't take. |
+| `react-native+0.88.2.patch` | `UISwitch` resolves to an AppKit checkbox under the Mac idiom; sets sliding style and makes `RCTSwitchSize()` measure the same style. |
+| `@expo+ui+58.1.2.patch` | SwiftUI resolves `Menu` to an AppKit pull-down, replacing custom `IconMenu` labels. Upstream (#48448) shipped it as opt-in `menuStyle`/`menuIndicator` modifiers, which the community `MenuView` can't take. |
 
 Not implemented: menu bar, multi-window, and any distribution path.
 
