@@ -160,12 +160,13 @@ export const useTaskForm = (
     setDueOnOverride(parsed.dueOn ?? dueOn);
     if (parsed.scheduledFor) setScheduledFor(parsed.scheduledFor);
     // An alarm fires on the scheduled day, so it needs one (TaskForm's rule);
-    // one already past today would silently never ring.
+    // one already in the past would silently never ring.
     const today = Temporal.Now.plainDateISO().toString();
     const alarmDay = parsed.scheduledFor ?? scheduledFor ?? today;
     if (
       parsed.alarmTime &&
-      (alarmDay !== today || parsed.alarmTime > currentAlarmTime())
+      (alarmDay > today ||
+        (alarmDay === today && parsed.alarmTime > currentAlarmTime()))
     ) {
       setScheduledFor(alarmDay);
       setAlarmTime(parsed.alarmTime);

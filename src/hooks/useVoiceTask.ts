@@ -1,5 +1,6 @@
 import {
   AudioQuality,
+  type AudioRecorder,
   IOSOutputFormat,
   RecordingOptions,
   requestRecordingPermissionsAsync,
@@ -73,6 +74,18 @@ const restoreSilentSwitchSession = async () => {
   await setIsAudioActiveAsync(false);
 };
 
+// Never throws, so a native failure can't strand the overlay or the mic.
+const releaseMicrophone = async (recorder: AudioRecorder) => {
+  try {
+    await recorder.stop();
+  } catch (error) {
+    console.warn("[voice] Stopping the recorder failed", error);
+  }
+  await restoreSilentSwitchSession().catch((error: unknown) => {
+    console.warn("[voice] Restoring the audio session failed", error);
+  });
+};
+
 // The recording is the user's voice: never left behind in the cache.
 const discard = (file: File) => {
   try {
@@ -95,6 +108,9 @@ export const useVoiceTask = ({
   const [status, setStatus] = useState<TVoiceTaskStatus>("idle");
   const level = useSharedValue(0);
   const meterTimer = useRef<ReturnType<typeof setInterval>>(undefined);
+  // Status only updates after the permission and session awaits, so it
+  // can't stop a second tap from preparing the recorder twice.
+  const isStarting = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -112,24 +128,25 @@ export const useVoiceTask = ({
     level.value = 0;
   };
 
-  // Returns the recording's file, or null when nothing usable was recorded.
-  // Never throws, so a native failure can't strand the overlay.
+  // Returns the recording's file, or null when nothing was being recorded.
   const stopRecording = async (): Promise<File | null> => {
     if (!meterTimer.current) return null;
     stopMetering();
-    try {
-      await recorder.stop();
-    } catch (error) {
-      console.warn("[voice] Stopping the recorder failed", error);
-    }
-    await restoreSilentSwitchSession().catch((error: unknown) => {
-      console.warn("[voice] Restoring the audio session failed", error);
-    });
+    await releaseMicrophone(recorder);
     return recorder.uri ? new File(recorder.uri) : null;
   };
 
   const start = async () => {
-    if (status !== "idle") return;
+    if (status !== "idle" || isStarting.current) return;
+    isStarting.current = true;
+    try {
+      await startRecording();
+    } finally {
+      isStarting.current = false;
+    }
+  };
+
+  const startRecording = async () => {
     Keyboard.dismiss();
     const permission = await requestRecordingPermissionsAsync();
     if (!permission.granted) {
@@ -194,12 +211,7 @@ export const useVoiceTask = ({
     () => () => {
       if (!meterTimer.current) return;
       clearInterval(meterTimer.current);
-      recorder
-        .stop()
-        .then(restoreSilentSwitchSession)
-        .catch((error: unknown) => {
-          console.warn("[voice] Releasing the microphone failed", error);
-        });
+      void releaseMicrophone(recorder);
     },
     [recorder],
   );

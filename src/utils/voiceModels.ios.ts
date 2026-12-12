@@ -7,6 +7,7 @@ import type { TList } from "@/api/lists";
 import { parseVoiceTask, TParsedVoiceTask } from "@/utils/voiceTask";
 
 const transcriptionModel = apple.transcriptionModel();
+let hasPrepared = false;
 
 /** True only when both models can run now. Parsing needs Apple Intelligence,
  * which older devices lack and users can turn off. */
@@ -22,8 +23,10 @@ export const isVoiceTaskAvailable = async (): Promise<boolean> => {
       speech.supportsLocale &&
       speech.assets !== "unsupported";
     // Not awaited: a first-run asset download shouldn't hold back the mic.
-    if (isAvailable) {
-      transcriptionModel.prepare().catch((error) => {
+    if (isAvailable && !hasPrepared) {
+      hasPrepared = true;
+      transcriptionModel.prepare().catch((error: unknown) => {
+        hasPrepared = false;
         console.warn("[voice] Speech asset download failed", error);
       });
     }
