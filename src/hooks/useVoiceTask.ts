@@ -165,7 +165,7 @@ export const useVoiceTask = ({
       recorder.record();
     } catch (error) {
       console.warn("[voice] Recording failed to start", error);
-      await restoreSilentSwitchSession();
+      await releaseMicrophone(recorder);
       Alert.alert("Couldn't start recording", "Try again in a moment.");
       return;
     }
@@ -178,9 +178,14 @@ export const useVoiceTask = ({
   };
 
   const finish = async () => {
-    const file = await stopRecording();
-    if (!file) return;
+    if (!meterTimer.current) return;
+    // Before the stop awaits, so Cancel can't race the hand-off to parsing.
     setStatus("processing");
+    const file = await stopRecording();
+    if (!file) {
+      setStatus("idle");
+      return;
+    }
     try {
       const parsed = await transcribeAndParse({
         audio: await file.bytes(),
