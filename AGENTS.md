@@ -26,6 +26,7 @@ Skills are shared across projects and live in `~/.agents` (repo `cvburgess/agent
 | Xcode workspace and scheme | `Dexter.xcworkspace`, scheme `Dexter` (built app `Dexter.app`) |
 | Prebuild-mangled files | `src/targets/DexterAlarmWidget/generated.entitlements` (prebuild strips its trailing newline; restore with `git checkout`) |
 | App env file | `src/.env.local` |
+| 1Password Environment (prod values, the only stage) | `Dexter`, ID `fuz3lnympm2unzme47kwllojlq`, mounted at the main checkout's `supabase/.env` |
 | Supabase key variable | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | Prod Supabase URL | `https://api.dexterplanner.com` |
 | Parent (prod) Supabase project ref | `isreileykodwkyedcewv` |
@@ -86,7 +87,7 @@ Route a durable fact by its kind, not by the directory you touched. Most changes
 
 ## Gotchas
 
-- **No plaintext `.env` files are committed.** The one exception is `supabase/.env.preview` (dotenvx-encrypted for preview branches); its private key `supabase/.env.keys` is gitignored and must never be committed. See `docs/backend.md`.
+- **No plaintext `.env` files are committed.** `supabase/.env` is a 1Password mount holding production values, and `copy-env-files.sh` links each worktree to it. The one committed env file is `supabase/.env.preview` (dotenvx-encrypted for preview branches); its private key `supabase/.env.keys` is gitignored and must never be committed. See `docs/backend.md`.
 - **Supabase local dev** needs no Docker: `supabase/config.toml` opts into the native per-directory stack (`[experimental] stack = true`), so parallel worktrees each get their own stack.
 - **A green `npm test` is not a typecheck.** Jest strips types without checking them. Run `npm run typecheck` alongside the tests.
 - **`npm run lint` is `eslint .`, not `expo lint` (DEX-95).** `expo lint` silently skipped 46% of the app while exiting 0. Don't switch it back.

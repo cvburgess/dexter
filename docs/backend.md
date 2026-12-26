@@ -130,6 +130,21 @@ Function secrets, referenced with `Deno.env.get(...)`:
 | `ASTROLOGY_API_KEY`     | `generate-horoscopes`                     | Required — astrology-api.io bearer token; the name predates the vendor swap  |
 | `HOROSCOPE_CRON_SECRET` | `generate-horoscopes`                     | Required — must equal the Vault `generate_horoscopes_secret`; rotate together |
 
+### Local secrets (1Password)
+
+`supabase/.env` in the main checkout is a
+[1Password Environment mount](https://www.1password.dev/environments/local-env-file),
+a named pipe that holds no data on disk; worktrees link to it. On a new machine,
+mount the Environment from `AGENTS.md` at that path (Developer > View Environments).
+
+- **It holds production values, including `SUPABASE_URL`.** `seed-demo.ts` wipes
+  and reseeds whatever that names. Shell variables win over the file in Deno, so
+  set both `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for any other target.
+- **Never start two commands that read it at once**, including two worktrees'
+  local stacks. Readers up to half a second apart can each get part of the file
+  with no error; if a variable is unexpectedly missing, rerun on its own.
+- **A command that hangs is probably waiting for 1Password approval.**
+
 ### Preview-branch secrets (dotenvx)
 
 Supabase's branching integration does **not** copy the parent project's function
@@ -144,9 +159,10 @@ lands in plaintext. The decryption key is a production project secret plus the
 
 Three traps:
 
-- **Export `DEMO_OTP` before a local `supabase start`** — an unresolved `env(...)`
-  reference is not an error, so the local runtime can receive the literal string
-  `env(DEMO_OTP)` as the secret.
+- **An unresolved `env(...)` is not an error.** The mount leaves out
+  `HOROSCOPE_CRON_SECRET` and `SUPABASE_AUTH_GOOGLE_SECRET` on purpose; to call
+  `generate-horoscopes` locally, export a throwaway cron secret before starting
+  the stack.
 - **`.env.keys` must sit next to `.env.preview`** — dotenvx reads the key from the
   `-f` file's directory but writes it to the *current* directory, so running `set`
   from the repo root drops `./.env.keys` in the wrong place and the next decrypt
