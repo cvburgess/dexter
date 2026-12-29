@@ -64,7 +64,7 @@ Skills are shared across projects and live in `~/.agents` (repo `cvburgess/agent
 - `backend.md`: **Read first for any `/supabase` work.** Rules for any table, migration, or function
 - `features.md`: What one feature *is*, end to end: its screens and its tables together
 - `api-routes.md`: What one endpoint promises: Edge Functions, the search RPC, the cron job, OAuth
-- `testing.md`: Which tests are worth writing, and the test-harness gotchas
+- `testing.md`: The test-harness gotchas (which tests to write: `/optimize-tests`)
 - `website.md`: Marketing site in `/www` and dexterplanner.com
 - `appstore.md`: App Store Connect metadata, IDs, and screenshot rules
 

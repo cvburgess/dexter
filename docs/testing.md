@@ -2,20 +2,9 @@
 
 ## Which tests are worth writing
 
-Write a test when it would catch a real regression:
+The `/optimize-tests` skill (`cvburgess/agents`) owns this: what to test, what not to, and how to prove a test can fail. Without it, add a test only if you can name the user-visible breakage it catches. This doc holds only what is specific to this repo.
 
-- **Pure logic** — date math, transforms, parsers, reducers (`src/utils/__tests__/`). No mocks, fast, the highest signal in the repo.
-- **Security properties** — SSRF guards, auth/origin checks, secret handling (`supabase/__tests__/ics-proxy/validation.test.ts`, `config/previewSecrets.test.ts`).
-- **API contracts** — drive real handler logic through a fake at the boundary; `supabase/__tests__/mcp/domain-tools.test.ts`'s registry harness is the pattern.
-- **Regressions** — pin a fixed bug and annotate the test with its issue id (`DEX-xxx`) so the guard's reason survives.
-
-Not worth writing (removed en masse in DEX-143 — don't reintroduce):
-
-- **Render-without-crashing / prop-passing** component tests.
-- **Styling assertions** — colors, spacing, flex direction, `props.style` reaches. Visual correctness is verified on a device, not in Jest.
-- **Mock restatement** — hand-mocking a query builder and asserting `.eq()` was called with what the implementation passed. Assert return values, error propagation, and genuine footguns (an `onConflict` target, a column that must never be written) instead.
-- **Migration-text tests** — migrations are immutable once applied, so an assertion over a merged migration's SQL can never fail again.
-- **Re-asserting shared behavior per screen** — behavior owned by a shared component is tested once, in one place.
+Patterns to copy: the registry harness in `supabase/__tests__/mcp/domain-tools.test.ts` for API contracts, and `supabase/__tests__/ics-proxy/validation.test.ts` for SSRF guards.
 
 ## App (`/src`)
 
